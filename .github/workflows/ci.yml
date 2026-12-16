@@ -1,0 +1,20 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure & build C++20 / Metal library
+        run: |
+          cmake -S . -B build
+          cmake --build build -j4
+      - name: Run C++ SPSC ring & Metal/NEON parity tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Run Python bridge tests
+        run: python3 -m unittest discover -s python/tests

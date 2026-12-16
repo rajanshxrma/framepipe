@@ -1,0 +1,40 @@
+{
+  "device": "Apple M1",
+  "resolution": "1920x1080",
+  "batch_size": 8,
+  "iterations": 60,
+  "results": [
+    {
+      "backend": "unfused_cpu_3pass",
+      "p50_ms": 61.743,
+      "p95_ms": 66.405,
+      "frames_per_sec": 129.569,
+      "effective_gbps": 3.627,
+      "max_abs_diff": 0.0000e+00
+    },
+    {
+      "backend": "fused_neon_cpu_8t",
+      "p50_ms": 9.820,
+      "p95_ms": 16.218,
+      "frames_per_sec": 814.660,
+      "effective_gbps": 22.805,
+      "max_abs_diff": 8.7538e-03
+    },
+    {
+      "backend": "metal_zerocopy_fp32",
+      "p50_ms": 10.926,
+      "p95_ms": 15.331,
+      "frames_per_sec": 732.221,
+      "effective_gbps": 20.497,
+      "max_abs_diff": 7.1526e-07
+    },
+    {
+      "backend": "metal_zerocopy_fp16",
+      "p50_ms": 8.026,
+      "p95_ms": 12.278,
+      "frames_per_sec": 996.714,
+      "effective_gbps": 15.501,
+      "max_abs_diff": 9.7656e-04
+    }
+  ]
+}
