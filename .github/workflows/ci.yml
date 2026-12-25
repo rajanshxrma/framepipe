@@ -16,5 +16,10 @@ jobs:
           cmake --build build -j4
       - name: Run C++ SPSC ring & Metal/NEON parity tests
         run: ctest --test-dir build --output-on-failure
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Run Python bridge tests
-        run: python3 -m unittest discover -s python/tests
+        run: |
+          python3 -m pip install numpy
+          python3 -m unittest discover -s python/tests
