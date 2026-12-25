@@ -41,3 +41,5 @@ python3 -m unittest discover -s python/tests -v
 # Reproduce 1080p benchmark
 ./build/framepipe_bench --json-out results/apple_silicon_1080p.json
 ```
+
+Found this useful? A star helps other people find the project.
