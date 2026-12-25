@@ -17,11 +17,11 @@ Raw output committed in [`results/apple_silicon_1080p.json`](results/apple_silic
 
 ### Why Metal FP32 slightly trails 8-thread NEON on M1 (and why FP16 wins)
 
-`NV12 -> NCHW` has low arithmetic intensity (`< 1 FLOP/byte`): an 8-frame 1080p `FP32` batch reads `24.9 MB` of `NV12` and writes `199.1 MB` of `FP32` planes (`224 MB` total) over M1's shared LPDDR4X unified memory bus. At `FP32`, 8 NEON threads and the M1 GPU hit the same memory-write ceiling (`~21-23 GB/s` effective), and Metal pays command-buffer submission overhead. Writing `FP16` (`half`) directly from the Metal compute kernel cuts tensor write traffic in half (`199.1 MB -> 99.5 MB`) and leaves the normalized batch in GPU-addressable shared pages, reaching `996.7 FPS` (`7.69x` over the 3-pass baseline).
+`NV12 -> NCHW` has low arithmetic intensity (`< 1 FLOP/byte`): an 8-frame 1080p `FP32` batch reads `24.9 MB` of `NV12` and writes `199.1 MB` of `FP32` planes (`224 MB` total) over M1's shared LPDDR4X unified memory bus. At `FP32`, 8 NEON threads and the M1 GPU hit the same memory-write ceiling (`~21-23 GB/s` effective), and Metal pays command-buffer submission overhead. Writing `FP16` (`half`) directly from the Metal compute kernel cuts tensor write traffic in half (`199.1 MB -> 99.5 MB`) and leaves the normalized batch in GPU-addressable shared pages, reaching `996.7 FPS` (`7.69x` over the single-threaded 3-pass baseline).
 
 ## Architecture
 
-- **128-byte cache-line-aligned SPSC ring (`include/framepipe/spsc_ring.hpp`)**: Lock-free single-producer/single-consumer frame queue (`std::atomic<size_t>::is_always_lock_free`) using `alignas(128)` to match Apple Silicon's 128-byte L2 coherency line and avoid producer/consumer false sharing.
+- **128-byte cache-line-aligned SPSC ring (`include/framepipe/spsc_ring.hpp`)**: Lock-free single-producer/single-consumer queue (`std::atomic<size_t>::is_always_lock_free`) using `alignas(128)` to match Apple Silicon's 128-byte L2 coherency line and avoid producer/consumer false sharing.
 - **16 KB VM page-aligned zero-copy buffers (`src/metal_backend.mm`)**: Allocates buffers via `posix_memalign(..., 16384, ...)` so `newBufferWithBytesNoCopy:length:options:MTLResourceStorageModeShared` maps pages directly onto the Metal compute encoder with zero host-to-device `memcpy`.
 - **ARM64 NEON fused fallback (`src/cpu_kernels.cpp`)**: Vectorized `float32x4_t` `BT.709` conversion + normalization writing straight to planar `R`, `G`, `B` offsets when running on headless CPU workers.
 - **Python / PyTorch loader (`python/framepipe/dataloader.py`)**: `ctypes` wrapper around `libframepipe` exposing `convert_nv12_batch` and `VideoFramePipeLoader` (yields `torch.Tensor` via `torch.from_numpy` when PyTorch is installed, or `np.ndarray` otherwise).
@@ -32,7 +32,7 @@ Raw output committed in [`results/apple_silicon_1080p.json`](results/apple_silic
 cmake -S . -B build
 cmake --build build -j4
 
-# C++20 SPSC 50k-frame concurrency test + NEON vs Metal FP32/FP16 numerical parity
+# C++20 SPSC 50k-item concurrency test + NEON vs Metal FP32/FP16 numerical parity
 ctest --test-dir build --output-on-failure
 
 # Python ctypes bridge & batch loader tests
